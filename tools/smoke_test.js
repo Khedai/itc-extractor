@@ -138,6 +138,18 @@ check('the call-recording panel also sits outside #formPage',
 check('the PDF footer carries a recording status line',
   /id="recordingPdfNote"/.test(html) && html.indexOf('recordingPdfNote') < pageEnd, true);
 
+// ── Local backup copy of every submission ────────────────────────────────────
+// The PDF must reach the consultant's own computer before the upload is tried:
+// a server that cannot be reached must not be able to cost them the application.
+const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+check('the app can save a copy of the PDF locally',
+  /function saveLocalCopy\(/.test(appJs), true);
+const saveAt = appJs.indexOf('const localCopy = saveLocalCopy(blob);');
+const sendAt = appJs.indexOf('window.ITCEmail.send(');
+check('it saves the copy before the email is sent', saveAt > 0 && saveAt < sendAt, true);
+check('the local copy is uniquely named per submission',
+  /Khusela-' \+ \(surname \? surname \+ '-' : ''\) \+ stamp \+ '\.pdf'/.test(appJs), true);
+
 // ── Static server smoke test ───────────────────────────────────────────────
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/manifest+json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {

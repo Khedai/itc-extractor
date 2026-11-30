@@ -345,6 +345,16 @@ When Formspree's free plan refuses the attachment, the email still goes out with
 a signed, expiring download link; it is never a public link and never appears in
 the PWA.
 
+**A second copy is saved on the consultant's own computer.** The moment the PDF
+is rendered, before the upload is attempted, the app downloads the exact file it
+is about to send as `Khusela-<surname>-<yyyyMMdd-HHmmss>.pdf` in the browser's
+Downloads folder. That copy is what keeps an application recoverable when the
+office server cannot be reached at all — a case where nothing can be written to
+the bucket — and the timestamped name means a retry or the next client never
+overwrites an earlier application. The confirmation on screen says the copy was
+saved. Browser download settings can redirect it (for example "ask where to save
+each file"); it is still saved, just wherever that setting sends it.
+
 **Old submissions are unrecoverable.** Reports sent before the report bucket
 existed — the FormSubmit era — were never stored here. If that email did not
 arrive, there is no copy on the backend to recover; only the email itself, if it

@@ -359,6 +359,39 @@
   const MAX_ATTACH_BYTES = (window.ITCEmail && window.ITCEmail.MAX_ATTACHMENT_BYTES) || 20 * 1024 * 1024;
   const MAX_ATTACH_MB = (window.ITCEmail && window.ITCEmail.MAX_ATTACHMENT_MB) || 20;
 
+  // Every submission also leaves a copy on the consultant's own computer. The
+  // office bucket is the system of record, but a copy on the PC is what keeps an
+  // application alive when the office server cannot be reached at all, and it is
+  // the exact PDF that was sent. The name carries the applicant and the local
+  // time, so a retry or the next client never overwrites an earlier application.
+  function localCopyName() {
+    const surname = String(($('surname') && $('surname').value) || '').trim().replace(/[^\w-]+/g, '-');
+    const d = new Date();
+    const p = (v) => String(v).padStart(2, '0');
+    const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' +
+      p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    return 'Khusela-' + (surname ? surname + '-' : '') + stamp + '.pdf';
+  }
+
+  function saveLocalCopy(blob) {
+    if (!blob || !blob.size) return false;
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = localCopyName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // The blob URL is revoked late: revoking immediately can cancel the save in
+      // some browsers before the download has read the data.
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function generatePdf(opts) {
     return await window.ITCPdf.generate($('formPage'), opts);
   }
@@ -386,12 +419,17 @@
         showSending('Compressing your PDF…', 'Shrinking the file so it fits the email attachment limit');
         blob = await generatePdf({ scale: 1.4, quality: 0.65 });
         if (blob.size > MAX_ATTACH_BYTES) {
+          const copy = saveLocalCopy(blob);
           hideSending();
-          showResult(false, 'The PDF is ' + (blob.size / 1048576).toFixed(1) + ' MB — over the email service\'s ' + MAX_ATTACH_MB + ' MB limit. Nothing was sent; your draft is still saved in this browser.');
+          showResult(false, 'The PDF is ' + (blob.size / 1048576).toFixed(1) + ' MB — over the email service\'s ' + MAX_ATTACH_MB + ' MB limit. Nothing was sent; your draft is still saved in this browser.' +
+            (copy ? ' A backup copy of the PDF is in this computer\'s Downloads folder.' : ''));
           return;
         }
       }
       const filename = makeFilename();
+      // Saved to the PC before the upload is attempted, so a server that cannot
+      // be reached still cannot cost the consultant the application.
+      const localCopy = saveLocalCopy(blob);
       btn.textContent = 'Sending email…';
       showSending('Sending your email…', 'Uploading the PDF to the office server', SEND_TIPS[0]);
       startSendTips();
@@ -421,6 +459,8 @@
       showResult(res.ok, res.msg + (forgotten
         ? ' The signature box' + (forgotten === 1 ? ' has' : 'es have') +
           ' been cleared for the next application.'
+        : '') + (localCopy
+        ? ' A backup copy of the PDF is in this computer\'s Downloads folder.'
         : ''));
     } catch (e) {
       hideSending();
