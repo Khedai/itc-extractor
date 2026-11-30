@@ -100,8 +100,15 @@ console.log(domFail === 0 ? 'Editable-field check OK' : 'Editable-field FAILURES
 ].forEach((text) => check('disclosure wording: ' + text.slice(0, 42), html.indexOf(text) >= 0, true));
 
 const disclosureAt = html.indexOf('class="disclosure"');
-check('the disclosure sits inside the form, before the signing panels',
+check('the declarations sit inside the form, before the signing panels',
   disclosureAt > 0 && disclosureAt < html.indexOf('<!-- Client Digital Signing'), true);
+const signaturesAt = html.indexOf('class="signature"');
+const fieldsAt = html.indexOf('class="disclosure-fields"');
+const expenseAt = html.indexOf('class="expense-consent"');
+check('the input controls sit directly under the signature boxes',
+  fieldsAt > signaturesAt && fieldsAt < expenseAt, true);
+check('the fixed declarations stay in the consent box',
+  html.indexOf('First Debit Date:') > html.indexOf('class="consent-box"'), true);
 
 // ── Client Digital Signing panels ────────────────────────────────────────────
 // One panel per applicant, below the form so it can never reach the PDF or the

@@ -222,14 +222,16 @@ is sent to Vicidial; submitting still works exactly as before.
 
 ## Debit-order disclosure
 
-The consent box in the form carries the debit-order disclosure that the office
-requires on every application. It is **inside the form**, so it is part of the
-PDF and of the printed page — it is not app chrome.
+The debit-order disclosure the office requires on every application is split in
+two, with **both halves inside the form** so both print in the PDF and in the
+emailed copy — neither is app chrome:
 
-Fixed wording (never a field): the first-debit-date paragraph, the
-Sunday/public-holiday rule, "Tracking may be used for the collection, up to the
-maximum of 10 days", the `NPKCS` statement reference, and the electronic-debits
-line.
+- **The consent box** keeps the fixed declarations: the first-debit-date
+  paragraph, the Sunday/public-holiday rule, and the *Important information*
+  list ("Tracking may be used for the collection, up to the maximum of 10 days",
+  the `NPKCS` statement reference, and the electronic-debits line).
+- **Under the signature boxes** (still inside the form) sits *Debit Order
+  Details*, the part the consultant fills in.
 
 Editable controls:
 
