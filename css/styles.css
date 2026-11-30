@@ -140,14 +140,18 @@ td input,td select{border:0;height:25px;padding:3px}
 .recording-status.ok{color:#145c2e}
 .recording-status.err{color:#b00020}
 .recording-list{display:grid;gap:8px}
-.recording-item{border:1px solid #d6e4f0;border-radius:6px;padding:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fafcff}
+.recording-item{border:1px solid #d6e4f0;border-radius:6px;padding:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fafcff;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.recording-item:hover,.recording-item:focus-visible{border-color:#2e7d32;background:#f2faf3;outline:none}
+.recording-item:focus-visible{box-shadow:0 0 0 2px #2e7d32 inset}
 .recording-item .meta{flex:1 1 300px;font-size:13px}
-.recording-item audio{height:32px;max-width:280px}
+.recording-item .pick{font-weight:700;color:#145c2e;white-space:nowrap}
 .recording-selected{border:1px solid #2e7d32;background:#f2faf3;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:13px}
 .recording-selected[hidden]{display:none}
 .recording-selected audio{display:block;width:100%;max-width:420px;margin-top:6px;height:34px}
 .recording-selected-head{font-weight:800;color:#145c2e;margin-bottom:4px}
 .recording-selected-name{font-size:13px;word-break:break-word}
+.recording-selected-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.recording-selected-actions .btn{min-height:34px}
 
 /* ── Result notifications ─────────────────────────────────────── */
 .result-panel{margin:8px 10px;border:1px solid #5b9b72;background:#edf8f0;padding:10px;display:none}

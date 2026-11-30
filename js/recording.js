@@ -41,50 +41,64 @@
   function remembered() { try { return localStorage.getItem(REMEMBER_KEY) || ''; } catch (e) { return ''; } }
 
   function clear() {
-    if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} }
-    previewUrl = null;
+    releasePreview();
     selected = null;
     rows = [];
     const list = $('recordingList');
     if (list) { list.innerHTML = ''; list.hidden = false; }
     const box = $('recordingSelected');
     if (box) box.hidden = true;
-    const preview = $('recordingPreview');
-    if (preview) preview.removeAttribute('src');
-    // Back to the search state: no selection, the Find button available.
     const findBtn = $('btnFindRecordings');
     if (findBtn) findBtn.hidden = false;
-    const changeBtn = $('btnChangeRecording');
-    if (changeBtn) changeBtn.hidden = true;
-    const clearBtn = $('btnClearRecording');
-    if (clearBtn) clearBtn.hidden = true;
     note();
+  }
+
+  // Frees the object URL and stops playback. The <audio> element lives inside the
+  // selected card, so it always has to be emptied before the card is hidden.
+  function releasePreview() {
+    const preview = $('recordingPreview');
+    if (preview) {
+      try { preview.pause(); } catch (e) {}
+      preview.removeAttribute('src');
+    }
+    if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} }
+    previewUrl = null;
+    listenLabel(false);
+  }
+
+  function listenLabel(playing) {
+    const btn = $('btnListenRecording');
+    if (btn) btn.textContent = playing ? '❚❚ Pause' : '▶ Listen';
+  }
+
+  function toggleListen() {
+    const preview = $('recordingPreview');
+    if (!preview || !preview.src) return;
+    if (preview.paused) {
+      const playing = preview.play();
+      if (playing && playing.catch) playing.catch(() => {});
+    } else {
+      preview.pause();
+    }
   }
 
   // Keep the rows, but go back to the list so another call can be chosen. The
   // previously attached file is released first, so only one ever remains.
   function change() {
-    if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} }
-    previewUrl = null;
+    releasePreview();
     selected = null;
     const box = $('recordingSelected');
     if (box) box.hidden = true;
-    const preview = $('recordingPreview');
-    if (preview) preview.removeAttribute('src');
     const list = $('recordingList');
     if (list) list.hidden = false;
     const findBtn = $('btnFindRecordings');
     if (findBtn) findBtn.hidden = false;
-    const changeBtn = $('btnChangeRecording');
-    if (changeBtn) changeBtn.hidden = true;
-    const clearBtn = $('btnClearRecording');
-    if (clearBtn) clearBtn.hidden = true;
     note();
     setStatus('Choose another recording from the list, or press Find recordings to search again.');
   }
 
   function select(row, blob) {
-    if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} }
+    releasePreview();
     selected = { blob: blob, filename: row.filename || 'call-recording.mp3', row: row };
     previewUrl = URL.createObjectURL(blob);
     const box = $('recordingSelected');
@@ -93,16 +107,12 @@
     if (name) name.textContent = selected.filename + (row.start_time ? '  (' + row.start_time + ')' : '');
     const preview = $('recordingPreview');
     if (preview) preview.src = previewUrl;
-    // The list collapses so only the chosen recording remains visible. Change
-    // reopens it; Remove forgets it entirely.
+    // Choosing one closes the list, so the chosen call is the only thing left on
+    // screen, with Listen / Change / Remove right beside it.
     const list = $('recordingList');
     if (list) list.hidden = true;
     const findBtn = $('btnFindRecordings');
     if (findBtn) findBtn.hidden = true;
-    const changeBtn = $('btnChangeRecording');
-    if (changeBtn) changeBtn.hidden = false;
-    const clearBtn = $('btnClearRecording');
-    if (clearBtn) clearBtn.hidden = false;
     note();
     setStatus('Recording attached to this application. It will be sent with the PDF.', 'ok');
   }
@@ -112,10 +122,14 @@
     if (!list) return;
     list.innerHTML = '';
     rows.forEach((row) => {
-      const item = document.createElement('div');
+      // The whole row is the button: one click attaches that call and closes the
+      // rest of the list, so there is never more than one recording on screen.
+      const item = document.createElement('button');
+      item.type = 'button';
       item.className = 'recording-item';
+      item.setAttribute('aria-label', 'Use this recording: ' + (row.filename || row.start_time || ''));
 
-      const meta = document.createElement('div');
+      const meta = document.createElement('span');
       meta.className = 'meta';
       meta.textContent = (row.start_time || 'time unknown') +
         '  ·  lead ' + (row.lead_id || '?') +
@@ -124,19 +138,12 @@
       meta.style.whiteSpace = 'pre-line';
       item.appendChild(meta);
 
-      const audio = document.createElement('audio');
-      audio.controls = true;
-      audio.preload = 'none';
-      if (row.audioUrl) audio.src = row.audioUrl;
-      item.appendChild(audio);
+      const pick = document.createElement('span');
+      pick.className = 'pick';
+      pick.textContent = 'Use this recording →';
+      item.appendChild(pick);
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn green';
-      btn.textContent = 'Use this recording';
-      btn.addEventListener('click', () => choose(row));
-      item.appendChild(btn);
-
+      item.addEventListener('click', () => choose(row));
       list.appendChild(item);
     });
   }
@@ -186,7 +193,7 @@
       rows = (data && data.rows) || [];
       render();
       setStatus(rows.length
-        ? rows.length + ' recording(s) found. Preview one, then press "Use this recording".'
+        ? rows.length + ' recording(s) found. Click the call you want to attach.'
         : 'No recordings found for that login and date. Check the login and date, or submit without one.',
         rows.length ? 'ok' : '');
     } catch (e) {
@@ -230,6 +237,14 @@
     if (findBtn) findBtn.addEventListener('click', find);
     const changeBtn = $('btnChangeRecording');
     if (changeBtn) changeBtn.addEventListener('click', change);
+    const listenBtn = $('btnListenRecording');
+    if (listenBtn) listenBtn.addEventListener('click', toggleListen);
+    const preview = $('recordingPreview');
+    if (preview) {
+      preview.addEventListener('play', () => listenLabel(true));
+      preview.addEventListener('pause', () => listenLabel(false));
+      preview.addEventListener('ended', () => listenLabel(false));
+    }
     const clearBtn = $('btnClearRecording');
     if (clearBtn) clearBtn.addEventListener('click', () => { clear(); setStatus('Recording removed. The email will say no call recording was attached.'); });
     if (input) input.addEventListener('change', remember);
