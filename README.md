@@ -220,6 +220,32 @@ Setup is server-side (see `khusela-signature-backend/README.md`): the backend ne
 answers "Vicidial recording lookup is not configured on this server" and nothing
 is sent to Vicidial; submitting still works exactly as before.
 
+## Debit-order disclosure
+
+The consent box in the form carries the debit-order disclosure that the office
+requires on every application. It is **inside the form**, so it is part of the
+PDF and of the printed page — it is not app chrome.
+
+Fixed wording (never a field): the first-debit-date paragraph, the
+Sunday/public-holiday rule, "Tracking may be used for the collection, up to the
+maximum of 10 days", the `NPKCS` statement reference, and the electronic-debits
+line.
+
+Editable controls:
+
+| Control | Behaviour |
+| ------- | --------- |
+| Instalment Frequency | Monthly / Weekly / Fortnightly (defaults to Monthly) |
+| Instalment Amount | Auto-filled from the debit-order amount (the consultant's own amount when set, otherwise the reduced total); editable |
+| Maximum monthly collection amount | Auto-filled from the same figure; editable |
+| Total Amount for Restructuring / Mediation | Auto-filled from the **Balance** total; editable |
+| Collection date may be adjusted | YES / NO (defaults to NO) |
+
+An amount stops following the loans table as soon as it is typed in by hand, so
+a later recalculation never overwrites a figure the consultant chose. **New
+Application** clears the values and puts the three amounts back on auto-fill.
+They are saved with the draft and removed with it.
+
 ## Where are drafts saved?
 
 Drafts are **autosaved to the browser's `localStorage` on the device you're

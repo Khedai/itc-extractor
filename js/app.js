@@ -132,6 +132,14 @@
     return 0.5;
   }
 
+  // Disclosure amounts in the consent box follow the table figures until the
+  // consultant types their own value; from then on data-auto="0" pins it.
+  function setAuto(id, value) {
+    const el = $(id);
+    if (!el || el.getAttribute('data-auto') === '0') return;
+    el.value = value == null ? '' : value;
+  }
+
   // Live totals: reduced instalments (80/70/50%), the three table totals, the
   // debit-order amount and the expense total — identical behaviour to the
   // original single-file app.
@@ -151,6 +159,14 @@
     $('totalReduced').textContent = money(r);
     const doa = $('debitOrderAmount');
     if (doa) doa.value = r ? money(r) : '';
+    // The debit order actually collected is the consultant's own amount when set,
+    // otherwise the suggested reduced total.
+    const ownEl = $('ownAmount');
+    const own = n(ownEl && ownEl.value);
+    const collected = own > 0 ? own : r;
+    setAuto('instalmentAmount', collected ? collected.toFixed(2) : '');
+    setAuto('maxMonthlyCollection', collected ? collected.toFixed(2) : '');
+    setAuto('restructuringTotal', b ? b.toFixed(2) : '');
     let e = 0;
     document.querySelectorAll('.expense').forEach((x) => { e += n(x.value); });
     const et = $('expenseTotal');
@@ -200,6 +216,12 @@
       applied++;
     });
     if (!applied) { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} return false; }
+    // A restored disclosure amount is the consultant's own figure, so pin it
+    // before calc() runs and would replace it with the table total.
+    ['instalmentAmount', 'maxMonthlyCollection', 'restructuringTotal'].forEach((id) => {
+      const el = $(id);
+      if (el && el.value) el.setAttribute('data-auto', '0');
+    });
     calc();
     return true;
   }
@@ -431,6 +453,11 @@
     $('itcFile').value = '';
     $('itcPassword').value = '';
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    // A cleared application starts auto-filling the disclosure amounts again.
+    ['instalmentAmount', 'maxMonthlyCollection', 'restructuringTotal'].forEach((id) => {
+      const el = $(id);
+      if (el) el.setAttribute('data-auto', '1');
+    });
     // Pending / captured signature requests belong to the application being cleared.
     if (window.ITCSignature && window.ITCSignature.clear) window.ITCSignature.clear();
     if (window.ITCRecording && window.ITCRecording.clear) window.ITCRecording.clear();
@@ -461,6 +488,13 @@
 
     document.addEventListener('input', calc);
     document.addEventListener('change', calc);
+
+    // Typing in a disclosure amount pins it: a later change to the loans table
+    // must not overwrite a figure the consultant has chosen.
+    ['instalmentAmount', 'maxMonthlyCollection', 'restructuringTotal'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', () => { el.setAttribute('data-auto', '0'); });
+    });
 
     $('btnExtract').addEventListener('click', handleExtract);
     $('btnSubmit').addEventListener('click', handleSubmit);

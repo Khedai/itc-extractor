@@ -209,6 +209,44 @@
       <div class="consent">
         <div class="consent-box">
           I hereby consent to allow KHUSELA DEBT MANAGEMENT to debit my bank account for payments due under this contract. I understand that I will be required to authorize a debit order through this agreement.
+          <div class="disclosure">
+            <div class="disclosure-line">
+              <label for="instalmentFrequency">Instalment Frequency:</label>
+              <select id="instalmentFrequency" name="instalment_frequency">
+                <option>Monthly</option>
+                <option>Weekly</option>
+                <option>Fortnightly</option>
+              </select>
+            </div>
+            <div class="disclosure-line">
+              <label for="instalmentAmount">Instalment Amount:</label>
+              <span class="rand">R</span>
+              <input id="instalmentAmount" name="instalment_amount" type="number" step="0.01" min="0" data-auto="1">
+              <span>with a maximum monthly collection amount of</span>
+              <span class="rand">R</span>
+              <input id="maxMonthlyCollection" name="max_monthly_collection" type="number" step="0.01" min="0" data-auto="1">
+            </div>
+            <div class="disclosure-line">
+              <label for="restructuringTotal">Total Amount for Restructuring / Mediation:</label>
+              <span class="rand">R</span>
+              <input id="restructuringTotal" name="restructuring_total" type="number" step="0.01" min="0" data-auto="1">
+            </div>
+            <p class="disclosure-text">First Debit Date: thereafter every ______ of the month, except for payment instructions due in December which may be debited against my account on the ______. *If applicable.</p>
+            <p class="disclosure-text">In the event that the payment day falls on a Sunday or recognized South African public holiday, the debit date will automatically be the last processing day before that.</p>
+            <div class="disclosure-line">
+              <label for="collectionDateAdjusted">Collection date may be adjusted:</label>
+              <select id="collectionDateAdjusted" name="collection_date_adjusted">
+                <option>NO</option>
+                <option>YES</option>
+              </select>
+            </div>
+            <p class="disclosure-text disclosure-strong">Important information</p>
+            <ul class="disclosure-list">
+              <li>Tracking may be used for the collection, up to the maximum of 10 days.</li>
+              <li>The reference which will appear on the client's statement will be NPKCS.</li>
+              <li>Electronic debits will be deducted as per selection above ito date, amount, type of debit and deduction intervals.</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>

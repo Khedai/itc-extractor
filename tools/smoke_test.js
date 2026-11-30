@@ -75,6 +75,34 @@ check('only the calculated fields and the generated-link boxes remain readonly',
   lockedIds.join(','), 'debitOrderAmount,expenseTotal,sigLink1,sigLink2');
 console.log(domFail === 0 ? 'Editable-field check OK' : 'Editable-field FAILURES: ' + domFail);
 
+// ── Debit-order disclosure ───────────────────────────────────────────────────
+// It sits inside the consent box (part of #formPage), so it prints and reaches
+// the PDF. The three amounts auto-fill from the table but stay typeable; the
+// fixed legal wording must be present verbatim.
+['instalmentAmount', 'maxMonthlyCollection', 'restructuringTotal'].forEach((id) => {
+  const tag = tagFor(id);
+  check('disclosure amount #' + id + ' exists', tag.length > 0, true);
+  check('disclosure amount #' + id + ' is editable', /readonly|disabled/.test(tag), false);
+});
+['instalmentFrequency', 'collectionDateAdjusted'].forEach((id) => {
+  check('disclosure control #' + id + ' exists', anyTagFor(id).length > 0, true);
+});
+[
+  'I hereby consent to allow KHUSELA DEBT MANAGEMENT to debit my bank account',
+  'maximum monthly collection amount of',
+  'Total Amount for Restructuring / Mediation',
+  'First Debit Date: thereafter every',
+  'the debit date will automatically be the last processing day before that',
+  'Collection date may be adjusted',
+  'Tracking may be used for the collection, up to the maximum of 10 days',
+  'the client\'s statement will be NPKCS',
+  'Electronic debits will be deducted as per selection above',
+].forEach((text) => check('disclosure wording: ' + text.slice(0, 42), html.indexOf(text) >= 0, true));
+
+const disclosureAt = html.indexOf('class="disclosure"');
+check('the disclosure sits inside the form, before the signing panels',
+  disclosureAt > 0 && disclosureAt < html.indexOf('<!-- Client Digital Signing'), true);
+
 // ── Client Digital Signing panels ────────────────────────────────────────────
 // One panel per applicant, below the form so it can never reach the PDF or the
 // printout, with the two delivery choices the section is for: WhatsApp and
