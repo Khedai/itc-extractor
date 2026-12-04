@@ -154,6 +154,7 @@ td input,td select{border:0;height:25px;padding:3px}
 .recording-status.ok{color:#145c2e}
 .recording-status.err{color:#b00020}
 .recording-list{display:grid;gap:8px}
+.recording-list[hidden]{display:none}
 .recording-item{border:1px solid #d6e4f0;border-radius:6px;padding:8px;display:flex;gap:10px;align-items:center;background:#fafcff}
 .recording-item:hover{border-color:#2e7d32;background:#f2faf3}
 .rec-play{flex:0 0 auto;min-width:88px;background:#fff;color:#145c2e;border:1px solid #2e7d32;border-radius:4px;padding:6px 10px;font-weight:700;cursor:pointer}

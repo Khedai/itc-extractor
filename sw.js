@@ -15,7 +15,7 @@
 // below moves with every change to any of them, or a deploy that reworks how an
 // application is emailed or signed would simply not reach the browsers that used
 // the old build.
-const CACHE = 'khusela-itc-v53';
+const CACHE = 'khusela-itc-v54';
 const ASSETS = [
   './',
   './index.html',
