@@ -315,7 +315,7 @@
        part of the application itself. -->
   <section class="recording-panel" id="recordingPanel" hidden>
     <h2 class="recording-title">Call recording (optional)</h2>
-    <p class="recording-hint">Attach the Vicidial call that produced this application as voice evidence. It travels with the PDF; if you leave it out, the email says so explicitly.</p>
+    <p class="recording-hint">Attach the Vicidial call that produced this application as voice evidence. Press <b>Play</b> on a call to check it, then click it to attach it. It travels with the PDF; if you leave it out, the email says so explicitly.</p>
     <div class="recording-grid">
       <label>Your Vicidial login
         <input id="recConsultant" type="text" list="recConsultantOptions" placeholder="e.g. 1001" autocomplete="off">
@@ -327,17 +327,19 @@
       <button type="button" class="btn" id="btnFindRecordings">Find recordings</button>
     </div>
     <div class="recording-status" id="recordingStatus"></div>
-    <div class="recording-list" id="recordingList"></div>
+    <!-- The chosen call moves above the results, so attaching one leaves only the
+         chosen recording on screen. It is revealed again only by Change recording. -->
     <div class="recording-selected" id="recordingSelected" hidden>
       <div class="recording-selected-head">✓ Attached to this application</div>
       <div class="recording-selected-name" id="recordingSelectedName"></div>
-      <audio id="recordingPreview" controls preload="none"></audio>
+      <audio id="recordingPreview" preload="none" hidden></audio>
       <div class="recording-selected-actions">
         <button type="button" class="btn secondary" id="btnListenRecording">▶ Listen</button>
         <button type="button" class="btn secondary" id="btnChangeRecording">Change recording</button>
         <button type="button" class="btn secondary" id="btnClearRecording">Remove recording</button>
       </div>
     </div>
+    <div class="recording-list" id="recordingList"></div>
   </section>
   
   <!-- PWA registration -->

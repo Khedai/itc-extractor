@@ -16,6 +16,13 @@
   let previewUrl = null;
   let rows = [];
   let busy = false;
+  // One in-list player at a time, so pressing Play on a second call stops the
+  // first. The blob is cached on the row, so attaching after a preview does not
+  // download the same MP3 twice.
+  let listAudio = null;
+  let listAudioUrl = null;
+  let playingRow = null;
+  let loadingRow = null;
 
   function base() {
     return String(CONFIG.signatureApiBase || '').replace(/\/+$/, '');
@@ -41,6 +48,7 @@
   function remembered() { try { return localStorage.getItem(REMEMBER_KEY) || ''; } catch (e) { return ''; } }
 
   function clear() {
+    stopListAudio();
     releasePreview();
     selected = null;
     rows = [];
@@ -82,9 +90,67 @@
     }
   }
 
+  function setPlayLabel(row, text) {
+    if (row && row._playBtn) row._playBtn.textContent = text;
+  }
+
+  // Stops whatever result is previewing and puts its button back to Play. Called
+  // before another starts, and whenever a call is attached or the list is reset.
+  function stopListAudio() {
+    if (listAudio) {
+      try { listAudio.pause(); } catch (e) {}
+      listAudio.removeAttribute('src');
+    }
+    if (listAudioUrl) { try { URL.revokeObjectURL(listAudioUrl); } catch (e) {} }
+    listAudioUrl = null;
+    if (playingRow) setPlayLabel(playingRow, '▶ Play');
+    playingRow = null;
+  }
+
+  // Preview one result without attaching it. Only one plays at a time; a second
+  // Play stops the first. Clicking the row itself is still what attaches it.
+  async function toggleRowPlay(row) {
+    if (!row || !row.audioUrl) return;
+    if (playingRow === row && listAudio && !listAudio.paused) {
+      listAudio.pause();
+      setPlayLabel(row, '▶ Play');
+      playingRow = null;
+      return;
+    }
+    stopListAudio();
+    if (loadingRow) return;
+    const btn = row._playBtn;
+    try {
+      if (!row._blob) {
+        loadingRow = row;
+        if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+        const res = await fetch(row.audioUrl);
+        if (!res.ok) throw new Error('the office server could not fetch it (HTTP ' + res.status + ')');
+        const blob = await res.blob();
+        if (!blob.size) throw new Error('the recording was empty');
+        row._blob = blob;
+      }
+      if (!listAudio) listAudio = new Audio();
+      listAudioUrl = URL.createObjectURL(row._blob);
+      listAudio.src = listAudioUrl;
+      listAudio.onended = () => { setPlayLabel(row, '▶ Play'); playingRow = null; };
+      await listAudio.play();
+      playingRow = row;
+      setPlayLabel(row, '❚❚ Pause');
+    } catch (e) {
+      setPlayLabel(row, '▶ Play');
+      setStatus('Could not play that recording: ' + (e && e.message ? e.message : 'unknown error') + '. You can still attach it or submit without one.', 'err');
+    } finally {
+      loadingRow = null;
+      if (btn) btn.disabled = false;
+      if (playingRow !== row) setPlayLabel(row, '▶ Play');
+    }
+  }
+
   // Keep the rows, but go back to the list so another call can be chosen. The
   // previously attached file is released first, so only one ever remains.
   function change() {
+    stopListAudio();
     releasePreview();
     selected = null;
     const box = $('recordingSelected');
@@ -98,6 +164,7 @@
   }
 
   function select(row, blob) {
+    stopListAudio();
     releasePreview();
     selected = { blob: blob, filename: row.filename || 'call-recording.mp3', row: row };
     previewUrl = URL.createObjectURL(blob);
@@ -122,13 +189,23 @@
     if (!list) return;
     list.innerHTML = '';
     rows.forEach((row) => {
-      // The whole row is the button: one click attaches that call and closes the
-      // rest of the list, so there is never more than one recording on screen.
-      const item = document.createElement('button');
-      item.type = 'button';
+      // The row is a container, not one big button: Play/Pause previews the call
+      // in place, while clicking the text attaches it and closes the rest.
+      const item = document.createElement('div');
       item.className = 'recording-item';
-      item.setAttribute('aria-label', 'Use this recording: ' + (row.filename || row.start_time || ''));
 
+      const play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'rec-play';
+      play.textContent = '▶ Play';
+      play.setAttribute('aria-label', 'Play or pause ' + (row.filename || row.start_time || 'this recording'));
+      play.addEventListener('click', (e) => { e.stopPropagation(); toggleRowPlay(row); });
+      item.appendChild(play);
+
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'rec-pick';
+      pick.setAttribute('aria-label', 'Attach this recording: ' + (row.filename || row.start_time || ''));
       const meta = document.createElement('span');
       meta.className = 'meta';
       meta.textContent = (row.start_time || 'time unknown') +
@@ -136,14 +213,17 @@
         (row.duration ? '  ·  ' + row.duration + 's' : '') +
         '\n' + (row.filename || '');
       meta.style.whiteSpace = 'pre-line';
-      item.appendChild(meta);
+      pick.appendChild(meta);
 
-      const pick = document.createElement('span');
-      pick.className = 'pick';
-      pick.textContent = 'Use this recording →';
+      const cue = document.createElement('span');
+      cue.className = 'pick';
+      cue.textContent = 'Attach this recording →';
+      pick.appendChild(cue);
+
+      pick.addEventListener('click', () => choose(row));
       item.appendChild(pick);
 
-      item.addEventListener('click', () => choose(row));
+      row._playBtn = play;
       list.appendChild(item);
     });
   }
@@ -151,12 +231,16 @@
   async function choose(row) {
     if (busy || !row.audioUrl) return;
     busy = true;
-    setStatus('Downloading the recording…');
+    setStatus(row._blob ? 'Attaching the recording…' : 'Downloading the recording…');
     try {
-      const res = await fetch(row.audioUrl);
-      if (!res.ok) throw new Error('the office server could not fetch it (HTTP ' + res.status + ')');
-      const blob = await res.blob();
-      if (!blob.size) throw new Error('the recording was empty');
+      let blob = row._blob;
+      if (!blob) {
+        const res = await fetch(row.audioUrl);
+        if (!res.ok) throw new Error('the office server could not fetch it (HTTP ' + res.status + ')');
+        blob = await res.blob();
+        if (!blob.size) throw new Error('the recording was empty');
+        row._blob = blob;
+      }
       select(row, blob);
     } catch (e) {
       setStatus('Could not load that recording: ' + (e && e.message ? e.message : 'unknown error') + '. You can still submit without one.', 'err');
@@ -193,7 +277,7 @@
       rows = (data && data.rows) || [];
       render();
       setStatus(rows.length
-        ? rows.length + ' recording(s) found. Click the call you want to attach.'
+        ? rows.length + ' recording(s) found. Press Play to check one, or click it to attach it.'
         : 'No recordings found for that login and date. Check the login and date, or submit without one.',
         rows.length ? 'ok' : '');
     } catch (e) {
